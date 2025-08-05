@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LifeFlow Analytics</title>
+    <link href="https://fonts.googleapis.com/css?family=Roboto:400,700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Roboto', sans-serif;
+            margin: 0;
+            background: linear-gradient(135deg, #a8edea 0%, #fed6e3 100%);
+            min-height: 100vh;
+        }
+        .container {
+            max-width: 800px;
+            margin: 40px auto;
+            background: rgba(255,255,255,0.95);
+            border-radius: 24px;
+            box-shadow: 0 8px 32px rgba(44,62,80,0.12);
+            padding: 40px 32px;
+        }
+        h1 {
+            color: #f857a6;
+            letter-spacing: 1px;
+        }
+        .stat {
+            margin-bottom: 32px;
+        }
+        .stat h2 {
+            color: #2b6cb0;
+            margin-bottom: 8px;
+        }
+        .bar {
+            height: 20px;
+            background: #bee3f8;
+            border-radius: 8px;
+            margin-bottom: 4px;
+        }
+        .bar-inner {
+            height: 100%;
+            background: #2b6cb0;
+            border-radius: 8px;
+        }
+        .trend {
+            display: flex;
+            gap: 8px;
+        }
+        .trend span {
+            font-size: 1.5rem;
+        }
+        .cta-btn {
+            background: linear-gradient(90deg, #f857a6 0%, #ff5858 100%);
+            color: #fff;
+            border: none;
+            padding: 12px 28px;
+            border-radius: 10px;
+            font-size: 1rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        .cta-btn:hover {
+            background: linear-gradient(90deg, #ff5858 0%, #f857a6 100%);
+        }
+        @media (max-width: 700px) {
+            .container {
+                padding: 18px 4px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Analytics & Reports</h1>
+        <div class="stat" id="task-stats">
+            <h2>Task Completion</h2>
+            <div id="task-completed"></div>
+        </div>
+        <div class="stat" id="habit-streaks">
+            <h2>Habit Streaks</h2>
+            <div id="habit-streak-list"></div>
+        </div>
+        <div class="stat" id="mood-trends">
+            <h2>Mood Trends</h2>
+            <div class="trend" id="mood-trend-list"></div>
+        </div>
+        <div class="stat" id="grocery-stats">
+            <h2>Grocery Stats</h2>
+            <div id="grocery-completed"></div>
+        </div>
+        <a href="/dashboard" class="cta-btn">Back to Dashboard</a>
+    </div>
+    <script>
+    // Task completion stats
+    async function loadTaskStats() {
+        const res = await fetch('/api/tasks');
+        const tasks = await res.json();
+        const completed = tasks.filter(t => t.completed).length;
+        const total = tasks.length;
+        document.getElementById('task-completed').innerHTML = `${completed} / ${total} tasks completed`;
+    }
+    // Habit streaks (localStorage)
+    function loadHabitStreaks() {
+        const habits = JSON.parse(localStorage.getItem('habits') || '[]');
+        const today = new Date().toISOString().slice(0,10);
+        let html = '';
+        habits.forEach(habit => {
+            let streak = 0;
+            if (habit.lastChecked === today) streak = 1;
+            html += `<div>${habit.name}: <b>${streak} day streak</b></div>`;
+        });
+        document.getElementById('habit-streak-list').innerHTML = html || 'No habits yet.';
+    }
+    // Mood trends (localStorage)
+    function loadMoodTrends() {
+        const moods = JSON.parse(localStorage.getItem('moods') || '[]');
+        let html = '';
+        moods.slice(-7).forEach(m => {
+            html += `<span title="${m.date}">${'★'.repeat(m.value)}${'☆'.repeat(5-m.value)}</span>`;
+        });
+        document.getElementById('mood-trend-list').innerHTML = html || 'No mood data.';
+    }
+    // Grocery stats
+    async function loadGroceryStats() {
+        const res = await fetch('/api/groceries');
+        const groceries = await res.json();
+        const purchased = groceries.filter(g => g.purchased).length;
+        const total = groceries.length;
+        document.getElementById('grocery-completed').innerHTML = `${purchased} / ${total} items purchased`;
+    }
+    loadTaskStats();
+    loadHabitStreaks();
+    loadMoodTrends();
+    loadGroceryStats();
+    </script>
+</body>
+</html>

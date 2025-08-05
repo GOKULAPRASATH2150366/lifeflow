@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LifeFlow Dashboard</title>
+    <link href="https://fonts.googleapis.com/css?family=Roboto:400,700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Roboto', sans-serif;
+            margin: 0;
+            background: linear-gradient(135deg, #a8edea 0%, #fed6e3 100%);
+            min-height: 100vh;
+        }
+        .container {
+            max-width: 900px;
+            margin: 40px auto;
+            background: rgba(255,255,255,0.95);
+            border-radius: 24px;
+            box-shadow: 0 8px 32px rgba(44,62,80,0.12);
+            padding: 40px 32px;
+        }
+        nav {
+            margin-bottom: 32px;
+            text-align: right;
+        }
+        nav a {
+            color: #2b6cb0;
+            text-decoration: none;
+            font-weight: 700;
+            margin-left: 18px;
+            transition: color 0.2s;
+        }
+        nav a:hover {
+            color: #f857a6;
+        }
+        h1 {
+            color: #f857a6;
+            letter-spacing: 1px;
+        }
+        h2 {
+            color: #2b6cb0;
+            margin-top: 32px;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 24px 0;
+            background: #f8fafc;
+            border-radius: 12px;
+            overflow: hidden;
+        }
+        th, td {
+            padding: 14px;
+            border-bottom: 1px solid #e0e7ef;
+            text-align: left;
+        }
+        th {
+            background: #e0e7ef;
+            color: #2b6cb0;
+        }
+        .completed {
+            text-decoration: line-through;
+            color: #888;
+        }
+        .btn-complete {
+            background: linear-gradient(90deg, #43cea2 0%, #185a9d 100%);
+            color: #fff;
+            border: none;
+            padding: 7px 18px;
+            border-radius: 8px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        .btn-complete:disabled {
+            background: #a0aec0;
+            cursor: not-allowed;
+        }
+        .cta-btn {
+            background: linear-gradient(90deg, #f857a6 0%, #ff5858 100%);
+            color: #fff;
+            border: none;
+            padding: 12px 28px;
+            border-radius: 10px;
+            font-size: 1rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        .cta-btn:hover {
+            background: linear-gradient(90deg, #ff5858 0%, #f857a6 100%);
+        }
+        .mood-section {
+            margin-top: 40px;
+            text-align: center;
+        }
+        .star {
+            font-size: 2rem;
+            color: #e2e8f0;
+            cursor: pointer;
+            transition: color 0.2s;
+        }
+        .star.selected {
+            color: #f6ad55;
+            text-shadow: 0 2px 8px #f857a633;
+        }
+        input, select, textarea {
+            border-radius: 8px;
+            border: 1px solid #e0e7ef;
+            padding: 8px;
+            margin-right: 8px;
+            font-size: 1rem;
+            margin-bottom: 8px;
+        }
+        input:focus, select:focus, textarea:focus {
+            outline: none;
+            border-color: #f857a6;
+            box-shadow: 0 0 0 2px #f857a655;
+        }
+        ul {
+            background: #f8fafc;
+            border-radius: 10px;
+            padding: 16px;
+        }
+        li {
+            margin-bottom: 10px;
+        }
+        @media (max-width: 700px) {
+            .container {
+                padding: 18px 4px;
+            }
+            table, th, td {
+                font-size: 0.95rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <nav>
+        <a href="/dashboard">Dashboard</a>
+        <a href="/analytics">Analytics</a>
+        <a href="/login" id="login-link">Login</a>
+        <a href="/register" id="register-link">Register</a>
+        <a href="#" id="logout-link" style="display:none;">Logout</a>
+    </nav>
+    <div class="container">
+        <h1>Today's Schedule</h1>
+        <h2>Add New Task</h2>
+        <form id="task-form" style="margin-bottom:32px;">
+            <input type="text" id="task-title" placeholder="Task title" required style="padding:8px; width:160px;">
+            <input type="number" id="task-duration" placeholder="Duration (min)" min="1" required style="padding:8px; width:120px;">
+            <select id="task-priority" style="padding:8px;">
+                <option value="low">Low</option>
+                <option value="medium">Medium</option>
+                <option value="high">High</option>
+            </select>
+            <button type="submit" class="cta-btn">Add Task</button>
+        </form>
+        <div id="task-msg" style="color:#38a169;"></div>
+        <table id="tasks-table">
+            <thead>
+                <tr><th>Time</th><th>Task</th><th>Status</th><th>Action</th></tr>
+            </thead>
+            <tbody>
+                <!-- Tasks will be loaded here -->
+            </tbody>
+        </table>
+        <div class="mood-section">
+            <h2>How do you feel today?</h2>
+            <div id="stars">
+                <span class="star" data-value="1">&#9733;</span>
+                <span class="star" data-value="2">&#9733;</span>
+                <span class="star" data-value="3">&#9733;</span>
+                <span class="star" data-value="4">&#9733;</span>
+                <span class="star" data-value="5">&#9733;</span>
+            </div>
+            <button id="submit-mood" class="cta-btn" style="margin-top:16px;">Submit Mood</button>
+            <div id="mood-msg" style="margin-top:10px;"></div>
+        </div>
+        <h2>Grocery List</h2>
+        <form id="grocery-form" style="margin-bottom:16px;">
+            <input type="text" id="grocery-name" placeholder="Add grocery item" required style="padding:8px; width:200px;">
+            <button type="submit" class="cta-btn">Add</button>
+        </form>
+        <ul id="grocery-list" style="list-style:none; padding:0; margin-bottom:32px;"></ul>
+        <div id="grocery-msg" style="color:#38a169;"></div>
+        <h2>Habit Tracker</h2>
+        <form id="habit-form" style="margin-bottom:16px;">
+            <input type="text" id="habit-name" placeholder="Add habit" required style="padding:8px; width:200px;">
+            <button type="submit" class="cta-btn">Add Habit</button>
+        </form>
+        <ul id="habit-list" style="list-style:none; padding:0; margin-bottom:32px;"></ul>
+        <div id="habit-msg" style="color:#38a169;"></div>
+        <h2>Notes</h2>
+        <form id="note-form" style="margin-bottom:16px;">
+            <textarea id="note-text" placeholder="Write your note here..." required style="padding:8px; width:100%; height:60px;"></textarea>
+            <button type="submit" class="cta-btn">Add Note</button>
+        </form>
+        <ul id="note-list" style="list-style:none; padding:0; margin-bottom:32px;"></ul>
+        <div id="note-msg" style="color:#38a169;"></div>
+    </div>
+    <script>
+    // Fetch and display today's scheduled tasks
+    async function loadTasks() {
+        const res = await fetch('/api/tasks');
+        const tasks = await res.json();
+        // For demo, schedule all tasks between 9-17
+        const scheduleRes = await fetch('/api/schedule', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({tasks, start_hour: 9, end_hour: 17})
+        });
+        const schedule = await scheduleRes.json();
+        const tbody = document.querySelector('#tasks-table tbody');
+        tbody.innerHTML = '';
+        schedule.forEach((item, idx) => {
+            const task = tasks.find(t => t.title === item.title);
+            const tr = document.createElement('tr');
+            tr.innerHTML = `<td>${item.start_time} - ${item.end_time}</td><td>${item.title}</td><td class="${task.completed ? 'completed' : ''}">${task.completed ? 'Completed' : 'Pending'}</td><td><button class="btn-complete" ${task.completed ? 'disabled' : ''} onclick="markComplete(${task.id})">Mark Complete</button></td>`;
+            tbody.appendChild(tr);
+        });
+    }
+    async function markComplete(id) {
+        await fetch(`/api/tasks/${id}`, {
+            method: 'PUT',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({completed: true})
+        });
+        loadTasks();
+    }
+    // Mood tracker logic
+    let selectedMood = 0;
+    document.querySelectorAll('.star').forEach(star => {
+        star.addEventListener('mouseover', function() {
+            highlightStars(this.dataset.value);
+        });
+        star.addEventListener('mouseout', function() {
+            highlightStars(selectedMood);
+        });
+        star.addEventListener('click', function() {
+            selectedMood = this.dataset.value;
+            highlightStars(selectedMood);
+        });
+    });
+    function highlightStars(count) {
+        document.querySelectorAll('.star').forEach(star => {
+            star.classList.toggle('selected', star.dataset.value <= count);
+        });
+    }
+    document.getElementById('submit-mood').onclick = async function() {
+        if (!selectedMood) {
+            document.getElementById('mood-msg').textContent = 'Please select your mood.';
+            return;
+        }
+        // For demo, just show a message. You can POST to /api/mood if implemented.
+        document.getElementById('mood-msg').textContent = 'Mood submitted!';
+    };
+    // Task creation logic
+    document.getElementById('task-form').onsubmit = async function(e) {
+        e.preventDefault();
+        const title = document.getElementById('task-title').value;
+        const duration = document.getElementById('task-duration').value;
+        const priority = document.getElementById('task-priority').value;
+        const res = await fetch('/api/tasks', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({title, duration_minutes: duration, priority})
+        });
+        if (res.ok) {
+            document.getElementById('task-msg').textContent = 'Task added!';
+            document.getElementById('task-form').reset();
+            loadTasks();
+        } else {
+            document.getElementById('task-msg').textContent = 'Error adding task.';
+        }
+        setTimeout(()=>{document.getElementById('task-msg').textContent='';}, 2000);
+    };
+    // Grocery list logic
+    async function loadGroceries() {
+        const res = await fetch('/api/groceries');
+        const groceries = await res.json();
+        const ul = document.getElementById('grocery-list');
+        ul.innerHTML = '';
+        groceries.forEach(item => {
+            const li = document.createElement('li');
+            li.innerHTML = `<span style="${item.purchased ? 'text-decoration:line-through;color:#888;' : ''}">${item.name}</span> ` +
+                `<button onclick="markGroceryPurchased(${item.id})" class="btn-complete" ${item.purchased ? 'disabled' : ''}>Purchased</button> ` +
+                `<button onclick="deleteGrocery(${item.id})" style="background:#e53e3e;color:#fff;border:none;padding:6px 12px;border-radius:6px;cursor:pointer;">Delete</button>`;
+            ul.appendChild(li);
+        });
+    }
+    document.getElementById('grocery-form').onsubmit = async function(e) {
+        e.preventDefault();
+        const name = document.getElementById('grocery-name').value;
+        const res = await fetch('/api/groceries', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({name})
+        });
+        if (res.ok) {
+            document.getElementById('grocery-msg').textContent = 'Item added!';
+            document.getElementById('grocery-form').reset();
+            loadGroceries();
+        } else {
+            document.getElementById('grocery-msg').textContent = 'Error adding item.';
+        }
+        setTimeout(()=>{document.getElementById('grocery-msg').textContent='';}, 2000);
+    };
+    async function markGroceryPurchased(id) {
+        await fetch(`/api/groceries/${id}`, {method:'PUT'});
+        loadGroceries();
+    }
+    async function deleteGrocery(id) {
+        await fetch(`/api/groceries/${id}`, {method:'DELETE'});
+        loadGroceries();
+    }
+    // Habit tracker logic (localStorage for demo)
+    function loadHabits() {
+        const habits = JSON.parse(localStorage.getItem('habits') || '[]');
+        const today = new Date().toISOString().slice(0,10);
+        const ul = document.getElementById('habit-list');
+        ul.innerHTML = '';
+        habits.forEach((habit, idx) => {
+            const checked = habit.lastChecked === today;
+            const li = document.createElement('li');
+            li.innerHTML = `<input type='checkbox' ${checked ? 'checked' : ''} onchange='checkHabit(${idx})'> <span>${habit.name}</span> <button onclick='deleteHabit(${idx})' style='background:#e53e3e;color:#fff;border:none;padding:6px 12px;border-radius:6px;cursor:pointer;'>Delete</button>`;
+            ul.appendChild(li);
+        });
+    }
+    document.getElementById('habit-form').onsubmit = function(e) {
+        e.preventDefault();
+        const name = document.getElementById('habit-name').value;
+        let habits = JSON.parse(localStorage.getItem('habits') || '[]');
+        habits.push({name, lastChecked: null});
+        localStorage.setItem('habits', JSON.stringify(habits));
+        document.getElementById('habit-form').reset();
+        document.getElementById('habit-msg').textContent = 'Habit added!';
+        loadHabits();
+        setTimeout(()=>{document.getElementById('habit-msg').textContent='';}, 2000);
+    };
+    window.checkHabit = function(idx) {
+        let habits = JSON.parse(localStorage.getItem('habits') || '[]');
+        habits[idx].lastChecked = new Date().toISOString().slice(0,10);
+        localStorage.setItem('habits', JSON.stringify(habits));
+        loadHabits();
+    };
+    window.deleteHabit = function(idx) {
+        let habits = JSON.parse(localStorage.getItem('habits') || '[]');
+        habits.splice(idx, 1);
+        localStorage.setItem('habits', JSON.stringify(habits));
+        loadHabits();
+    };
+    // Notes logic (localStorage for demo)
+    function loadNotes() {
+        const notes = JSON.parse(localStorage.getItem('notes') || '[]');
+        const today = new Date().toISOString().slice(0,10);
+        const ul = document.getElementById('note-list');
+        ul.innerHTML = '';
+        notes.filter(n => n.date === today).forEach((note, idx) => {
+            const li = document.createElement('li');
+            li.innerHTML = `<span>${note.text}</span> <button onclick='deleteNote(${idx})' style='background:#e53e3e;color:#fff;border:none;padding:6px 12px;border-radius:6px;cursor:pointer;'>Delete</button>`;
+            ul.appendChild(li);
+        });
+    }
+    document.getElementById('note-form').onsubmit = function(e) {
+        e.preventDefault();
+        const text = document.getElementById('note-text').value;
+        let notes = JSON.parse(localStorage.getItem('notes') || '[]');
+        notes.push({text, date: new Date().toISOString().slice(0,10)});
+        localStorage.setItem('notes', JSON.stringify(notes));
+        document.getElementById('note-form').reset();
+        document.getElementById('note-msg').textContent = 'Note added!';
+        loadNotes();
+        setTimeout(()=>{document.getElementById('note-msg').textContent='';}, 2000);
+    };
+    window.deleteNote = function(idx) {
+        let notes = JSON.parse(localStorage.getItem('notes') || '[]');
+        // Only delete today's notes
+        const today = new Date().toISOString().slice(0,10);
+        const todayNotes = notes.filter(n => n.date === today);
+        const allNotes = notes.filter(n => n.date !== today);
+        todayNotes.splice(idx, 1);
+        localStorage.setItem('notes', JSON.stringify([...allNotes, ...todayNotes]));
+        loadNotes();
+    };
+    loadTasks();
+    loadGroceries();
+    loadHabits();
+    loadNotes();
+    </script>
+</body>
+</html>
